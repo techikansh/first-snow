@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# packaged builds / signing keys
+*.zip
+*.crx
+*.pem
+
+# tooling
+node_modules/

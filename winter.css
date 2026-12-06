@@ -1,0 +1,182 @@
+#cgw-snow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 2147483000;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+#cgw-snow.cgw-on {
+  opacity: 1;
+}
+
+/* Frost on the composer; --cgw-frost drops as you type (melting). */
+.cgw-frost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+.cgw-frost.cgw-on {
+  opacity: var(--cgw-frost, 1);
+}
+
+/* Christmas tree, bottom-right */
+#cgw-tree {
+  position: fixed;
+  bottom: -6px;
+  right: 24px;
+  width: 104px;
+  height: 139px;
+  z-index: 2147483001;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transform: translateY(125%) rotate(var(--cgw-tilt, -12deg));
+  transition: transform 0.45s cubic-bezier(0.5, 0, 0.75, 0);
+}
+#cgw-tree.cgw-up {
+  transform: translateY(0) rotate(var(--cgw-tilt, -12deg));
+  transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#cgw-tree svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+#cgw-tree .cgw-hit,
+#cgw-tree .cgw-star,
+#cgw-tree .cgw-light {
+  pointer-events: visiblePainted;
+}
+#cgw-tree .cgw-breeze,
+#cgw-tree .cgw-sway {
+  transform-box: view-box;
+  transform-origin: 60px 160px;
+}
+#cgw-tree .cgw-breeze {
+  animation: cgw-breeze 6s ease-in-out infinite;
+}
+#cgw-tree.cgw-wiggle .cgw-sway {
+  animation: cgw-wiggle 0.75s ease;
+}
+#cgw-tree .cgw-light {
+  animation: cgw-twinkle 2.4s ease-in-out infinite;
+}
+#cgw-tree .cgw-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cgw-glow 3s ease-in-out infinite;
+}
+@keyframes cgw-breeze {
+  0%, 100% { transform: rotate(-1deg); }
+  50% { transform: rotate(1deg); }
+}
+@keyframes cgw-wiggle {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(5deg); }
+  45% { transform: rotate(-3.5deg); }
+  70% { transform: rotate(1.5deg); }
+}
+@keyframes cgw-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+@keyframes cgw-glow {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 209, 102, 0.6)); }
+  50% { filter: drop-shadow(0 0 7px rgba(255, 209, 102, 1)); }
+}
+
+/* Aurora wash + corner fairy lights, clipped to the chat column */
+#cgw-deco {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 2147482999;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+#cgw-deco.cgw-on {
+  opacity: 1;
+}
+#cgw-deco .cgw-aurora {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 0;
+  height: 40%;
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+}
+#cgw-deco.cgw-is-light .cgw-aurora {
+  display: none;
+}
+#cgw-deco .cgw-band {
+  position: absolute;
+  inset: 0;
+  filter: blur(18px);
+  will-change: transform, opacity;
+}
+#cgw-deco .cgw-band-a {
+  background:
+    radial-gradient(45% 75% at 28% 0%, rgba(52, 211, 153, 0.27), transparent 70%),
+    radial-gradient(35% 60% at 62% 0%, rgba(34, 211, 238, 0.18), transparent 70%);
+  animation: cgw-aurora-a 16s ease-in-out infinite alternate;
+}
+#cgw-deco .cgw-band-b {
+  background:
+    radial-gradient(40% 70% at 80% 0%, rgba(45, 212, 191, 0.2), transparent 70%),
+    radial-gradient(30% 55% at 45% 0%, rgba(167, 139, 250, 0.07), transparent 70%);
+  animation: cgw-aurora-b 23s ease-in-out infinite alternate;
+}
+@keyframes cgw-aurora-a {
+  0% { transform: translateX(-4%) scaleY(0.9); opacity: 0.55; }
+  100% { transform: translateX(4%) scaleY(1.1); opacity: 1; }
+}
+@keyframes cgw-aurora-b {
+  0% { transform: translateX(5%) scaleY(1.05); opacity: 0.9; }
+  100% { transform: translateX(-5%) scaleY(0.85); opacity: 0.45; }
+}
+
+#cgw-deco .cgw-lights {
+  position: absolute;
+  top: 0;
+  overflow: visible;
+}
+#cgw-deco .cgw-lights-l { left: 0; }
+#cgw-deco .cgw-lights-r { right: 0; transform: scaleX(-1); }
+#cgw-deco.cgw-narrow .cgw-lights { display: none; }
+#cgw-deco .cgw-wire {
+  fill: none;
+  stroke: rgba(150, 130, 100, 0.55);
+  stroke-width: 0.7;
+}
+#cgw-deco .cgw-bulb line {
+  stroke: rgba(150, 130, 100, 0.55);
+  stroke-width: 0.6;
+}
+#cgw-deco .cgw-bulb ellipse {
+  fill: #ffc46b;
+  filter: drop-shadow(0 0 2.5px rgba(255, 176, 70, 0.95));
+}
+#cgw-deco .cgw-bulb {
+  animation: cgw-bulb 3.2s ease-in-out infinite;
+}
+@keyframes cgw-bulb {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cgw-deco .cgw-band, #cgw-deco .cgw-bulb { animation: none; }
+  #cgw-tree, #cgw-tree.cgw-up { transition: opacity 0.4s ease; }
+  #cgw-tree .cgw-breeze, #cgw-tree .cgw-light, #cgw-tree .cgw-star { animation: none; }
+}

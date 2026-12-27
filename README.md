@@ -6,32 +6,64 @@ Falling snow, a snow cap that builds up on top of the composer, and frosted corn
 empty new-chat screen. It fades out as soon as the chat has a message (URL becomes `/c/…` or a
 message bubble appears) and comes back on a fresh new chat.
 
+Along the bottom sits a small winter village:
+- It works like an advent calendar. One more window lights up each day from 1 to 24 December, the church
+  tower last. All 24 stay lit until 6 January; the rest of the year six are on.
+- The glow behind the mountains follows your clock: dusk, night, dawn, day.
+- In dark mode the moon is out from 4pm to 8am, in its real phase for that date.
+- It only uses empty space below the composer, page text stays readable through it, and it hides in small windows.
+
+Things to click (clicks still reach the page as usual):
+- the village: the windows light up again and you see how many days are left
+- the tree: snow falls off and the lights change colour
+- empty space: a gust blows the snow away
+
 Extras (same lifecycle as the snow):
 - A Christmas tree pops up in the bottom-right corner (twinkling lights, glowing star, wiggles on hover).
+  It never blocks clicks, and stays away in small windows or when it would cover a button.
   Change its lean with `TREE_TILT` in `content.js`.
-- The composer frost melts as you type and refreezes when you clear it.
+- The composer frost melts as you type and refreezes when you clear it. It leaves the buttons clear.
+- While there is text in the composer the snow slows and dims, and nothing new crosses the sky.
+- A handful of real six-armed snowflakes drift and turn slowly among the small ones.
+- The snow on the composer piles up for about two minutes and droops over the edge, but never reaches the greeting.
+- Flakes fade as they pass the greeting, so it stays readable.
+- When you send, the snow cap lifts off as a puff of powder.
 - Snowflakes drift away from your cursor.
 - A shooting star crosses the sky every 15–35 s (dark mode only).
 - A soft aurora breathes along the top edge (dark mode only, pure CSS).
 - Tiny amber fairy lights drape into the top corners (hidden when the column is narrower than 760px so the header stays clear).
-- A few translucent icicles hang under the composer.
+- A few small clusters of icicles hang under the composer.
 - Every 30–45 s a faint Santa sleigh glides across the upper sky with a sparkle trail (first one ~10–18 s after load).
+  It never shares the sky with a shooting star.
 
 ## Install (Chrome / Edge / Brave / Arc)
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and pick this folder.
 3. Reload chatgpt.com.
 
+After changing or updating the files, press the reload arrow on First Snow's card in
+`chrome://extensions`, then reload chatgpt.com.
+
 ## Controls
-- `Alt/Option + Shift + S` toggles it on and off (remembered per browser).
+- Click the toolbar icon for on/off, snowfall (light, normal, heavy), decorations (tree, fairy lights, sleigh)
+  and the winter village (with the moon).
+  It also says whether it is snowing in the current tab and, if not, why.
+- `Alt/Option + Shift + S` toggles it on and off. A short message confirms it.
 - Respects `prefers-reduced-motion` (fewer, slower flakes).
 
+Settings are saved in this browser with the `storage` permission. Nothing is sent anywhere.
+
 ## If ChatGPT changes its DOM
-The hooks live at the top of `content.js`:
-- composer input: `#prompt-textarea`
-- "a message exists": `[data-message-author-role]`
+Click the toolbar icon first: it says what went wrong. The same reason is logged in the page's
+console as `[First Snow] off: …`. The hooks live near the top of `content.js`:
+- composer input: `INPUT_SEL`, then `COMPOSER_SEL`, then any wide text box (`ANY_INPUT_SEL`)
+- "a message exists": `MESSAGE_SEL` and `TRANSCRIPT_SEL` (only counts what is really visible)
 - snow area: the `<main>` element
-- send button: `[data-testid="send-button"]`
+- send button: `SEND_SEL`
+
+`dev/preview.html` imitates both ChatGPT layouts, so you can test without logging in. Serve this folder
+(`python3 -m http.server 8799`) and open `http://localhost:8799/dev/preview.html?shell=new&theme=dark`.
+The options are listed at the top of that file.
 
 ## License
 

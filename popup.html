@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First Snow</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f7fafd, #131b26); --fg: light-dark(#15212e, #e8f0fa);
+    --dim: light-dark(#566679, #94a5b9); --line: light-dark(#d9e3ed, #263446);
+    --seg: light-dark(#e9f0f7, #1c2735); --pick: light-dark(#ffffff, #33475f); --on: #3b82b8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 264px; padding: 14px 16px; background: var(--bg); color: var(--fg); font: 13px/1.45 system-ui, sans-serif; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row.top { padding-top: 0; border: 0; }
+  h1 { margin: 0; font-size: 15px; font-weight: 600; }
+  #status { margin: 0 0 12px; color: var(--dim); }
+  small { display: block; color: var(--dim); font-size: 12px; }
+  input[type="checkbox"] { appearance: none; flex: none; width: 34px; height: 20px; margin: 0; border-radius: 10px; background: light-dark(#b9c6d3, #40526a); position: relative; cursor: pointer; transition: background 0.15s; }
+  input[type="checkbox"]::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+  input[type="checkbox"]:checked { background: var(--on); }
+  input[type="checkbox"]:checked::after { transform: translateX(14px); }
+  fieldset { display: flex; margin: 0; padding: 2px; border: 0; border-radius: 8px; background: var(--seg); }
+  fieldset label { cursor: pointer; }
+  fieldset span { display: block; padding: 3px 9px; border-radius: 6px; }
+  fieldset input { position: absolute; opacity: 0; pointer-events: none; }
+  fieldset input:checked + span { background: var(--pick); box-shadow: 0 1px 2px #0003; }
+  :focus-visible, fieldset input:focus-visible + span { outline: 2px solid var(--on); outline-offset: 2px; }
+  .off .row:not(.top) { opacity: 0.5; }
+</style>
+</head>
+<body>
+  <div class="row top"><h1>First Snow</h1><input type="checkbox" id="enabled" aria-label="First Snow on or off"></div>
+  <p id="status" role="status">&nbsp;</p>
+  <div class="row"><span id="amount-label">Snowfall</span>
+    <fieldset id="amount" role="radiogroup" aria-labelledby="amount-label">
+      <label><input type="radio" name="amount" value="light"><span>Light</span></label>
+      <label><input type="radio" name="amount" value="normal"><span>Normal</span></label>
+      <label><input type="radio" name="amount" value="heavy"><span>Heavy</span></label>
+    </fieldset></div>
+  <div class="row"><label for="extras">Decorations<small>Tree, fairy lights and sleigh</small></label><input type="checkbox" id="extras"></div>
+  <div class="row"><label for="scene">Winter village<small>A new window lights up every day until Christmas Eve</small></label><input type="checkbox" id="scene"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

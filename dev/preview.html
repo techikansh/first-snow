@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- Stand-in for ChatGPT's new-chat screen, for testing First Snow without logging in.
+     Serve the repo root and open /dev/preview.html with any of:
+       shell=classic|new   which ChatGPT layout to imitate
+       theme=dark|light
+       state=empty|placeholder|hidden-old-chat|unknown-input|chat
+       at=2026-12-24T18:00 pretend it is this date and time
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>First Snow preview</title>
+<style>
+  :root { --bg: #fff; --fg: #0d0d0d; --side: #f9f9f9; --pill: #fff; --line: #0002; --dim: #777; }
+  :root.t-dark { --bg: #212121; --fg: #ececec; --side: #181818; --pill: #303030; --line: #fff2; --dim: #aaa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; background: var(--bg); color: var(--fg); font: 15px system-ui, sans-serif; }
+  nav { width: 260px; background: var(--side); padding: 18px; border-right: 1px solid var(--line); }
+  nav p { margin: 0 0 16px; }
+  main { flex: 1; position: relative; display: flex; flex-direction: column; min-width: 0; }
+  header { height: 56px; padding: 16px 20px; display: flex; justify-content: space-between; font-size: 17px; }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 16px 90px; }
+  h1 { font-size: 28px; font-weight: 400; margin: 0 0 28px; }
+  form { width: 100%; max-width: 768px; }
+  .pill { border-radius: 28px; background: var(--pill); border: 1px solid var(--line); padding: 14px 18px; display: flex; gap: 14px; align-items: center; box-shadow: 0 4px 12px #0001; }
+  .input { flex: 1; min-width: 0; min-height: 24px; outline: none; border: 0; background: none; color: inherit; font: inherit; resize: none; }
+  .input:empty::before { content: 'Ask anything'; color: var(--dim); }
+  .chips { margin-top: 18px; display: flex; gap: 8px; }
+  .chips button, header button { border: 1px solid var(--line); background: none; color: inherit; border-radius: 99px; padding: 8px 14px; font: inherit; font-size: 14px; }
+  .fine { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--dim); }
+  ol { list-style: none; margin: 0; padding: 0; }
+  .t-new.t-dark { --bg: #000; --side: #000; --pill: #1c1c1c; }
+  .t-new nav { display: none; }
+  .t-new form { max-width: 845px; }
+  .t-new .chips { flex-direction: column; width: 100%; max-width: 805px; }
+  .t-new .chips button { border: 0; text-align: left; font-size: 16px; color: var(--dim); }
+  .pill button { border: 0; background: none; color: inherit; font: inherit; height: 36px; min-width: 36px; border-radius: 18px; }
+  .pill .voice { background: #f58ac0; color: #fff; }
+  .turn { max-width: 768px; margin: 20px auto; }
+</style>
+</head>
+<body>
+<nav><p>New chat</p><p>Search chats</p><p>Library</p><p>Projects</p></nav>
+<main>
+  <header><span>ChatGPT</span><button type="button">Share</button></header>
+  <div id="thread"></div>
+  <div class="center"><h1>What are you working on?</h1><div id="composer" style="width:100%;display:flex;justify-content:center"></div>
+    <div class="chips"><button type="button">Create image</button><button type="button">Write</button><button type="button">Look up</button></div></div>
+  <div class="fine">ChatGPT can make mistakes. Check important info.</div>
+</main>
+<script>
+  const q = new URLSearchParams(location.search);
+  const shell = q.get('shell') || 'classic', state = q.get('state') || 'empty';
+  const dark = q.get('theme') !== 'light';
+  if (q.get('at')) {
+    const Real = Date, shift = new Real(q.get('at')) - Real.now();
+    window.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + shift); } };
+  }
+  document.documentElement.classList.toggle('t-dark', dark);
+  document.documentElement.classList.toggle('t-new', shell === 'new');
+  // Only the classic layout puts its theme on <html>; the new one leaves no class behind.
+  if (shell === 'classic') document.documentElement.classList.add(dark ? 'dark' : 'light');
+
+  const unknown = state === 'unknown-input';
+  document.getElementById('composer').innerHTML = unknown
+    ? '<section style="width:100%;max-width:768px"><div class="pill"><span>+</span><div class="input" contenteditable="plaintext-only"></div><span>mic</span></div></section>'
+    : shell === 'classic'
+      ? '<form onsubmit="return false"><div class="pill"><span>+</span><div class="input" id="prompt-textarea" contenteditable="true"></div><button type="button" data-testid="send-button" onclick="send()">Send</button></div></form>'
+      : '<form class="pill" data-landing data-mobile-composer onsubmit="return false"><button type="button">+</button><textarea class="input" id="mobile-composer-prompt" rows="1" placeholder="Ask ChatGPT"></textarea><button type="button">High</button><button type="button" class="voice" data-composer-submit onclick="send()">||</button></form>';
+
+  const thread = document.getElementById('thread');
+  const turn = (who, text) => shell === 'classic'
+    ? `<article class="turn" data-testid="conversation-turn-1"><div data-message-author-role="${who}">${text}</div></article>`
+    : `<li class="turn" data-message-role="${who}">${text}</li>`;
+  const wrap = (html) => shell === 'classic' ? html : `<ol data-conversation-transcript>${html}</ol>`;
+  thread.innerHTML = {
+    placeholder: '<ol data-conversation-transcript><li aria-hidden="true"></li></ol>',
+    'hidden-old-chat': `<div style="display:none">${wrap(turn('user', 'An earlier chat') + turn('assistant', 'Still in the page, but hidden.'))}</div>`,
+    chat: wrap(turn('user', 'Hello') + turn('assistant', 'Hi there.')),
+  }[state] || wrap('');
+
+  function send() {
+    const el = document.querySelector('.input');
+    thread.innerHTML = wrap(turn('user', el.value || el.innerText || 'Hello'));
+    if ('value' in el) el.value = ''; else el.textContent = '';
+  }
+</script>
+<script>
+  // Always the files on disk, never a cached copy.
+  const css = document.head.appendChild(document.createElement('link'));
+  css.rel = 'stylesheet'; css.href = '../winter.css?' + Date.now();
+  css.onload = () => { document.body.appendChild(document.createElement('script')).src = '../content.js?' + Date.now(); };
+</script>
+</body>
+</html>

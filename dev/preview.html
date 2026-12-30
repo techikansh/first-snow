@@ -7,7 +7,7 @@
        at=2026-12-24T18:00 pretend it is this date and time
        page=project        composer near the top, as on a project page, with a "New project" dialog
        dock=1              the composer moves to the bottom after sending, as on the real page
-       look=village|castle|stars|ink|fireside
+       look=village|castle|stars|ink|fireside|lanterns|wave|blossom|blackhole|temple|lighthouse|koi
 -->
 <html lang="en">
 <head>
@@ -129,7 +129,7 @@
   const css = document.head.appendChild(document.createElement('link'));
   css.rel = 'stylesheet'; css.href = '../winter.css?' + Date.now();
   css.onload = () => {
-    for (const file of ['ink.js', 'fireside.js', 'content.js']) {
+    for (const file of ['ink.js', 'fireside.js', 'quiet.js', 'relief.js', 'blackhole.js', 'temple.js', 'lighthouse.js', 'koi.js', 'content.js']) {
       const js = document.createElement('script');
       js.async = false; // in this order
       js.src = '../' + file + '?' + Date.now();

@@ -24,10 +24,12 @@
   fieldset { display: flex; margin: 0; padding: 2px; border: 0; border-radius: 8px; background: var(--seg); }
   .row.stack { display: block; }
   .stack fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 6px; text-align: center; }
+  .stack fieldset span { padding: 3px 2px; }
   fieldset label { cursor: pointer; }
   fieldset span { display: block; padding: 3px 9px; border-radius: 6px; }
   fieldset input { position: absolute; opacity: 0; pointer-events: none; }
   fieldset input:checked + span { background: var(--pick); box-shadow: 0 1px 2px #0003; }
+  fieldset:disabled { opacity: 0.45; }
   :focus-visible, fieldset input:focus-visible + span { outline: 2px solid var(--on); outline-offset: 2px; }
   .off .row:not(.top) { opacity: 0.5; }
 </style>
@@ -48,6 +50,13 @@
       <label><input type="radio" name="look" value="stars"><span>Stars</span></label>
       <label><input type="radio" name="look" value="ink"><span>Ink</span></label>
       <label><input type="radio" name="look" value="fireside"><span>Fireside</span></label>
+      <label><input type="radio" name="look" value="lanterns"><span>Lanterns</span></label>
+      <label><input type="radio" name="look" value="wave"><span>Wave</span></label>
+      <label><input type="radio" name="look" value="blossom"><span>Blossom</span></label>
+      <label><input type="radio" name="look" value="blackhole"><span>Black Hole</span></label>
+      <label><input type="radio" name="look" value="temple"><span>Temple</span></label>
+      <label><input type="radio" name="look" value="lighthouse"><span>Lighthouse</span></label>
+      <label><input type="radio" name="look" value="koi"><span>Koi Pond</span></label>
     </fieldset></div>
   <div class="row"><label for="scene">Scenery<small id="scene-note"></small></label><input type="checkbox" id="scene"></div>
   <div class="row"><label for="extras">Decorations<small id="extras-note"></small></label><input type="checkbox" id="extras"></div>

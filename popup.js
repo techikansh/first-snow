@@ -6,11 +6,18 @@ const LOOKS = { // what the two switches below control in each look
   stars: ['A new star lights up every day until Christmas Eve', 'This look has none'],
   ink: ['A new petal opens every day from 22 December', 'This look has none'],
   fireside: ['A new light on the garland every day until Christmas Eve', 'This look has none'],
+  lanterns: ['A pagoda, a bridge and drifting lanterns', 'This look has none'],
+  wave: ['One great wave and a small boat', 'This look has none'],
+  blossom: ['A cherry tree and drifting petals', 'This look has none'],
+  blackhole: ['A black hole with a slowly turning ring of light', 'This look has none'],
+  temple: ['A mountain temple and drifting oil lamps', 'This look has none'],
+  lighthouse: ['A lighthouse, a turning beam and a small ship', 'This look has none'],
+  koi: ['A garden pond with three koi and fireflies', 'This look has none'],
 };
 const STATUS = {
-  '': 'Snowing on this page.',
+  '': 'Running on this page.',
   disabled: 'Turned off.',
-  chat: 'Resting. It only snows on a new, empty chat.',
+  chat: 'Resting. It only shows on a new, empty chat.',
   'no-composer': "Can't find ChatGPT's message box. ChatGPT may have changed its page.",
 };
 const $ = (id) => document.getElementById(id);
@@ -25,6 +32,7 @@ function show(settings) {
   }
   [$('scene-note').textContent, $('extras-note').textContent] = LOOKS[settings.look] || LOOKS.village;
   $('extras').disabled = !['village', 'castle'].includes(settings.look);
+  $('amount').disabled = ['lanterns', 'wave', 'blossom', 'blackhole', 'temple', 'lighthouse', 'koi'].includes(settings.look); // no snow in these
   document.body.classList.toggle('off', !settings.enabled);
 }
 

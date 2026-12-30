@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The five looks under each other. Serve the repo root and open /dev/compare.html -->
+<!-- All the looks under each other. Serve the repo root and open /dev/compare.html -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -14,7 +14,7 @@
 </head>
 <body>
 <script>
-  for (const [look, name] of [['village', 'Village (current)'], ['castle', 'Castle'], ['stars', 'Stars'], ['ink', 'Ink'], ['fireside', 'Fireside']]) {
+  for (const [look, name] of [['village', 'Village (current)'], ['castle', 'Castle'], ['stars', 'Stars'], ['ink', 'Ink'], ['fireside', 'Fireside'], ['lanterns', 'Lanterns'], ['wave', 'Wave'], ['blossom', 'Blossom'], ['blackhole', 'Black Hole'], ['temple', 'Temple'], ['lighthouse', 'Lighthouse'], ['koi', 'Koi Pond']]) {
     const src = `preview.html?shell=classic&theme=dark&look=${look}&at=2026-12-24T19:00`;
     document.body.insertAdjacentHTML('beforeend',
       `<h2>${name}<a href="${src}">open full size</a></h2><div><iframe src="${src}" title="${name}"></iframe></div>`);

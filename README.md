@@ -6,7 +6,7 @@ Falling snow, a snow cap that builds up on top of the composer, and frosted corn
 empty new-chat screen. It fades out as soon as the chat has a message (URL becomes `/c/…` or a
 message bubble appears) and comes back on a fresh new chat.
 
-There are five looks. Pick one in the toolbar popup:
+There are twelve looks. Pick one in the toolbar popup:
 - **Village** (the default), described below.
 - **Castle:** a school of wizardry on a crag above a lake, its 24 windows reflected in the water. Floating
   candles hang beside the composer and an owl carries a letter across now and then. No tree, fairy lights or
@@ -22,10 +22,25 @@ There are five looks. Pick one in the toolbar popup:
   longer messages. When you send, your message folds into a letter and flies into the fire. You can stroke the cat
   and stir the fire.
 
-In Ink and Fireside the send-off lasts under two seconds, over the page and never in its way: any key, click or
-scroll ends it at once. With `prefers-reduced-motion` both looks are still pictures without opening or send-off.
+Seven quiet looks fit any season. They have no snow, frost, fairy lights or tree, only a small scene at the bottom:
+- **Lanterns:** a pagoda and a bridge on still water, with a few paper lanterns drifting beside the composer. When you
+  send, four more rise from the bridge.
+- **Wave:** one great wave, a small mountain and a boat. When you send, the foam turns into birds.
+- **Blossom:** a cherry tree and a stone lantern. When you send, a gust takes some petals along.
+- **Black Hole:** a black hole with a slowly turning disc and a small planet. The bent light is worked out from the real equations for a
+  black hole that does not spin. When you send, your message breaks into lines of light and is pulled in.
+- **Temple:** a stone temple below a Himalayan peak, with oil lamps on its steps. When you send, lights climb the tower
+  and lamps rise into the sky.
+- **Lighthouse:** a tower on a headland, a slow beam and a small ship. When you send, the beam swings from your message
+  to the ship, and the ship flashes back.
+- **Koi Pond:** three koi, lotus flowers and a bamboo spout. When you send, one of the koi leaps.
 
-`dev/compare.html` shows all five under each other, and `dev/studio.html` freezes Ink and Fireside at any moment for a close look.
+Click the scene to see its little event again. The Snowfall setting does nothing in these seven.
+
+In Ink, Fireside and the quiet looks the send-off lasts under two seconds, over the page and never in its way: any key, click or
+scroll ends it at once. With `prefers-reduced-motion` these looks are still pictures without opening or send-off.
+
+`dev/compare.html` shows all looks under each other, and `dev/studio.html` freezes Ink and Fireside at any moment for a close look.
 
 Along the bottom of the Village look sits a small winter village:
 - It works like an advent calendar. One more window lights up each day from 1 to 24 December, the church

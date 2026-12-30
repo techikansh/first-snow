@@ -370,7 +370,7 @@
 
   // On send, the cap lifts off as a puff of powder while everything fades.
   function puffCap() {
-    if (reduced || !cap || !capBox) return;
+    if (reduced || !cap || !capBox || !snows()) return;
     for (let i = 0; i < 160; i++) {
       const u = Math.random() * capBox.w;
       powder.push({
@@ -447,9 +447,9 @@
     const leaving = finaleAt ? Math.max(0, 1 - (t - finaleAt) / 450) : 1; // the rest bows out first
     const pace = 1 - 0.35 * hush, fade = (1 - 0.55 * hush) * leaving;
     drawMoon(W, H, fade, pr && { l: pl, r: pR, t: pt, b: pb });
-    drawVillageLife(t, fade, dt);
+    drawVillageLife(t, fade, dt, pr && { l: pl, r: pR, t: pt, b: pb });
     if (settings.look === 'castle' && settings.extras) drawCandles(t, W, H, pr && { l: pl, r: pR }, fade);
-    for (const f of flakes) {
+    if (snows()) for (const f of flakes) {
       const prevY = f.y;
       f.phase += 0.016 * f.freq * dt;
       f.x += (Math.sin(f.phase) * f.sway + wind * (0.4 + f.z)) * dt * 0.6 * pace;
@@ -500,7 +500,7 @@
     }
     ctx.globalAlpha = 1;
 
-    if (pr && cap && !capGone) {
+    if (pr && cap && !capGone && snows()) {
       settleCap(dt);
       drawCap(capL, pt, dark);
       const span = pR - pl - 2 * pillRadius;
@@ -717,8 +717,9 @@
   let village = null, villageKey = '', villageUp = false, villageSince = 0, villageS = 0;
   let town = null;           // { top, windows, chimneys, box } in canvas coords
 
-  // Looks with a file of their own (ink.js, fireside.js). Each brings size(), box() and create().
+  // Looks with a file of their own (ink.js, fireside.js, quiet.js and the four after it). Each brings size(), box() and create().
   const bigLook = () => globalThis.firstSnowLooks?.[settings.look];
+  const snows = () => bigLook()?.snow !== false; // the quiet looks have no snow, cap, icicles or frost
   let sceneSeed = (Math.random() * 2 ** 31) | 0, sceneIntro = true; // the opening plays once per new chat
   let sceneLift = 0;
   // They stand in front of the page, so they stay away from anything you could click or read there.
@@ -945,7 +946,7 @@
     return glowSprite;
   }
 
-  function drawVillageLife(t, fade, dt) {
+  function drawVillageLife(t, fade, dt, composer) {
     if (!town) return;
     if (town.kind === 'stars') return drawConstellation(t, fade);
     if (town.scene) {
@@ -953,7 +954,7 @@
         town.g.clearRect(0, 0, area.width, area.height - town.top);
         town.painted = town.scene.paint(town.g, t);
       }
-      return town.scene.live(ctx, t, dt, { fade: 1 - 0.3 * hush, typed: typedChars });
+      return town.scene.live(ctx, t, dt, { fade: 1 - 0.3 * hush, typed: typedChars, composer, calm: calmAt, moon: moonAt });
     }
     const { s, windows, chimneys, water } = town, { crisp } = getSprites(), glow = getGlow();
     for (const ch of chimneys) for (let i = 0; i < 16; i++) { // smoke
@@ -1266,7 +1267,7 @@
   function drawMoon(W, H, fade, composer) {
     const now = new Date(), h = now.getHours();
     moonAt = null;
-    if (!settings.scene || !dark || W < 760 || (h >= 8 && h < 16)) return;
+    if (!settings.scene || !dark || W < 760 || (h >= 8 && h < 16) || bigLook()?.moon === false) return;
     let p = ((now - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853) % 1; // 0 new, 0.5 full
     if (p < 0) p += 1;
     if (moonKey !== p.toFixed(2)) { moonKey = p.toFixed(2); moon = paintMoon(p); }
@@ -1629,6 +1630,7 @@
   // The frost floats over the composer instead of being inserted into it, so ChatGPT's own
   // DOM is never touched (it re-renders that box and can choke on foreign nodes).
   function ensureFrost() {
+    if (!snows()) return detachFrost();
     if (!pill) return;
     const r = pill.getBoundingClientRect();
     const w = Math.round(r.width), h = Math.round(r.height);

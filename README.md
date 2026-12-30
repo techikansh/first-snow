@@ -1,14 +1,14 @@
 <img src="icons/icon-128.png" width="96" alt="">
 
-# First Snow
+# Stillwater
 
-Falling snow, a snow cap that builds up on top of the composer, and frosted corners on ChatGPT's
-empty new-chat screen. It fades out as soon as the chat has a message (URL becomes `/c/…` or a
-message bubble appears) and comes back on a fresh new chat.
+Small, calm scenes for ChatGPT's empty new-chat screen. The page itself stays as it is: one scene sits at the
+bottom, and each one has a little event of its own when you send. It fades out as soon as the chat has a message
+(URL becomes `/c/…` or a message bubble appears) and comes back on a fresh new chat.
 
 There are twelve looks. Pick one in the toolbar popup:
 - **Village** (the default), described below.
-- **Castle:** a school of wizardry on a crag above a lake, its 24 windows reflected in the water. Floating
+- **Castle:** a castle on a crag above a lake, its 24 windows reflected in the water. Floating
   candles hang beside the composer and an owl carries a letter across now and then. No tree, fairy lights or
   sleigh.
 - **Stars:** the quietest. A reindeer constellation in the corner gains one star a day, antlers last. Days
@@ -81,7 +81,7 @@ Extras (same lifecycle as the snow):
 2. Click **Load unpacked** and pick this folder.
 3. Reload chatgpt.com.
 
-After changing or updating the files, press the reload arrow on First Snow's card in
+After changing or updating the files, press the reload arrow on Stillwater's card in
 `chrome://extensions`, then reload chatgpt.com.
 
 ## Controls
@@ -91,11 +91,11 @@ After changing or updating the files, press the reload arrow on First Snow's car
 - `Alt/Option + Shift + S` toggles it on and off. A short message confirms it.
 - Respects `prefers-reduced-motion` (fewer, slower flakes).
 
-Settings are saved in this browser with the `storage` permission. Nothing is sent anywhere.
+Settings are saved in this browser with the `storage` permission. Nothing is sent anywhere. See [PRIVACY.md](PRIVACY.md).
 
 ## If ChatGPT changes its DOM
 Click the toolbar icon first: it says what went wrong. The same reason is logged in the page's
-console as `[First Snow] off: …`. The hooks live near the top of `content.js`:
+console as `[Stillwater] off: …`. The hooks live near the top of `content.js`:
 - composer input: `INPUT_SEL`, then `COMPOSER_SEL`, then any wide text box (`ANY_INPUT_SEL`)
 - "a message exists": `MESSAGE_SEL` and `TRANSCRIPT_SEL` (only counts what is really visible)
 - snow area: the `<main>` element
@@ -104,6 +104,9 @@ console as `[First Snow] off: …`. The hooks live near the top of `content.js`:
 `dev/preview.html` imitates both ChatGPT layouts, so you can test without logging in. Serve this folder
 (`python3 -m http.server 8799`) and open `http://localhost:8799/dev/preview.html?shell=new&theme=dark`.
 The options are listed at the top of that file.
+
+## Chrome Web Store
+`dev/package.sh` builds the zip to upload. The listing text and pictures are in [store/](store/).
 
 ## License
 

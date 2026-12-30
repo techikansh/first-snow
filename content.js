@@ -1,4 +1,4 @@
-// First Snow: snow + frosted composer on ChatGPT's empty new-chat screen.
+// Stillwater: small scenes, snow and a frosted composer on ChatGPT's empty new-chat screen.
 // Turns itself off as soon as the conversation has a message. Alt+Shift+S toggles it.
 (() => {
   'use strict';
@@ -155,7 +155,7 @@
     misses = reason === 'no-composer' ? misses + 1 : 0;
     if (active && misses === 1) return true;
     if (reason !== lastReason) {
-      console.info('[First Snow]', REASONS[reason]);
+      console.info('[Stillwater]', REASONS[reason]);
       lastReason = reason;
     }
     return !reason;
@@ -1796,7 +1796,7 @@
       saveSettings({ enabled: !settings.enabled });
       check();
       const keys = /Mac/.test(navigator.platform) ? '⌥⇧S' : 'Alt+Shift+S';
-      say(settings.enabled ? 'First Snow is on' : `First Snow is off. ${keys} brings it back`);
+      say(settings.enabled ? 'Stillwater is on' : `Stillwater is off. ${keys} brings it back`);
     }
   }, true);
 

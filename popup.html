@@ -22,6 +22,8 @@
   input[type="checkbox"]:checked { background: var(--on); }
   input[type="checkbox"]:checked::after { transform: translateX(14px); }
   fieldset { display: flex; margin: 0; padding: 2px; border: 0; border-radius: 8px; background: var(--seg); }
+  .row.stack { display: block; }
+  .stack fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 6px; text-align: center; }
   fieldset label { cursor: pointer; }
   fieldset span { display: block; padding: 3px 9px; border-radius: 6px; }
   fieldset input { position: absolute; opacity: 0; pointer-events: none; }
@@ -39,8 +41,16 @@
       <label><input type="radio" name="amount" value="normal"><span>Normal</span></label>
       <label><input type="radio" name="amount" value="heavy"><span>Heavy</span></label>
     </fieldset></div>
-  <div class="row"><label for="extras">Decorations<small>Tree, fairy lights and sleigh</small></label><input type="checkbox" id="extras"></div>
-  <div class="row"><label for="scene">Winter village<small>A new window lights up every day until Christmas Eve</small></label><input type="checkbox" id="scene"></div>
+  <div class="row stack"><span id="look-label">Look</span>
+    <fieldset id="look" role="radiogroup" aria-labelledby="look-label">
+      <label><input type="radio" name="look" value="village"><span>Village</span></label>
+      <label><input type="radio" name="look" value="castle"><span>Castle</span></label>
+      <label><input type="radio" name="look" value="stars"><span>Stars</span></label>
+      <label><input type="radio" name="look" value="ink"><span>Ink</span></label>
+      <label><input type="radio" name="look" value="fireside"><span>Fireside</span></label>
+    </fieldset></div>
+  <div class="row"><label for="scene">Scenery<small id="scene-note"></small></label><input type="checkbox" id="scene"></div>
+  <div class="row"><label for="extras">Decorations<small id="extras-note"></small></label><input type="checkbox" id="extras"></div>
   <script src="popup.js"></script>
 </body>
 </html>

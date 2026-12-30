@@ -11,6 +11,11 @@
   opacity: 1;
 }
 
+/* A dialog is over the composer. */
+.cgw-covered {
+  visibility: hidden !important;
+}
+
 /* Frost over the composer; --cgw-frost drops as you type (melting). */
 .cgw-frost {
   position: fixed;
@@ -64,6 +69,13 @@
 #cgw-village.cgw-on.cgw-quiet {
   opacity: 0.6;
 }
+
+/* Looks from ink.js and fireside.js */
+#cgw-village.cgw-solid { mix-blend-mode: normal; }
+#cgw-village.cgw-scene.cgw-on { transition: opacity 0.6s ease; }
+#cgw-village.cgw-scene.cgw-on.cgw-quiet { opacity: 0.75; }
+#cgw-village.cgw-scene.cgw-on.cgw-leaving { opacity: 0.55; }
+#cgw-deco.cgw-no-aurora .cgw-aurora { display: none; }
 
 /* Christmas tree, bottom-right */
 #cgw-tree {

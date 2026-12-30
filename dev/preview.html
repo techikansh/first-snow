@@ -5,6 +5,9 @@
        theme=dark|light
        state=empty|placeholder|hidden-old-chat|unknown-input|chat
        at=2026-12-24T18:00 pretend it is this date and time
+       page=project        composer near the top, as on a project page, with a "New project" dialog
+       dock=1              the composer moves to the bottom after sending, as on the real page
+       look=village|castle|stars|ink|fireside
 -->
 <html lang="en">
 <head>
@@ -38,6 +41,12 @@
   .pill button { border: 0; background: none; color: inherit; font: inherit; height: 36px; min-width: 36px; border-radius: 18px; }
   .pill .voice { background: #f58ac0; color: #fff; }
   .turn { max-width: 768px; margin: 20px auto; }
+  .project .center { justify-content: flex-start; padding-top: 16px; }
+  .project h1 { width: 100%; max-width: 768px; }
+  .project .chips, .project .fine { display: none; }
+  .overlay { position: fixed; inset: 0; z-index: 50; background: #0006; pointer-events: auto; display: grid; place-items: center; }
+  .dialog { width: 640px; max-width: 90vw; padding: 20px; border-radius: 20px; background: var(--pill); color: var(--fg); }
+  .dialog input { width: 100%; padding: 12px; margin: 12px 0; border-radius: 14px; border: 1px solid var(--line); background: none; color: inherit; }
 </style>
 </head>
 <body>
@@ -62,6 +71,13 @@
   // Only the classic layout puts its theme on <html>; the new one leaves no class behind.
   if (shell === 'classic') document.documentElement.classList.add(dark ? 'dark' : 'light');
 
+  // Pretend to be the extension's storage, so one URL shows one look without saving anything.
+  // With it, changeSetting('look', 'stars') in the console does what the toolbar popup does.
+  if (q.get('look')) window.chrome = { storage: {
+    local: { get: async (d) => ({ ...d, look: q.get('look') }), set: async () => {} },
+    onChanged: { addListener: (f) => { window.changeSetting = (k, v) => f({ [k]: { newValue: v } }, 'local'); } },
+  } };
+
   const unknown = state === 'unknown-input';
   document.getElementById('composer').innerHTML = unknown
     ? '<section style="width:100%;max-width:768px"><div class="pill"><span>+</span><div class="input" contenteditable="plaintext-only"></div><span>mic</span></div></section>'
@@ -80,17 +96,46 @@
     chat: wrap(turn('user', 'Hello') + turn('assistant', 'Hi there.')),
   }[state] || wrap('');
 
+  // Like ChatGPT's dialogs: added to <body>, which stops taking clicks while one is open.
+  function openDialog() {
+    const el = document.createElement('div');
+    el.className = 'overlay';
+    el.innerHTML = '<div class="dialog" role="dialog">Create project<input placeholder="Copenhagen Trip"><button type="button">Close</button></div>';
+    el.querySelector('button').onclick = () => { el.remove(); document.body.style.pointerEvents = ''; };
+    document.body.style.pointerEvents = 'none';
+    document.body.appendChild(el);
+  }
+  if (q.get('page') === 'project') {
+    document.body.classList.add('project');
+    document.querySelector('h1').textContent = 'KCNA';
+    const b = document.querySelector('header button');
+    b.textContent = 'New project';
+    b.onclick = openDialog;
+  }
+
   function send() {
     const el = document.querySelector('.input');
     thread.innerHTML = wrap(turn('user', el.value || el.innerText || 'Hello'));
     if ('value' in el) el.value = ''; else el.textContent = '';
+    if (q.get('dock') === '1') { // like the real page: the composer moves to the bottom
+      const p = document.querySelector('.pill'), r = p.getBoundingClientRect();
+      document.querySelector('h1').style.display = 'none';
+      Object.assign(p.style, { position: 'fixed', bottom: '34px', left: r.left + 'px', width: r.width + 'px' });
+    }
   }
 </script>
 <script>
   // Always the files on disk, never a cached copy.
   const css = document.head.appendChild(document.createElement('link'));
   css.rel = 'stylesheet'; css.href = '../winter.css?' + Date.now();
-  css.onload = () => { document.body.appendChild(document.createElement('script')).src = '../content.js?' + Date.now(); };
+  css.onload = () => {
+    for (const file of ['ink.js', 'fireside.js', 'content.js']) {
+      const js = document.createElement('script');
+      js.async = false; // in this order
+      js.src = '../' + file + '?' + Date.now();
+      document.body.appendChild(js);
+    }
+  };
 </script>
 </body>
 </html>

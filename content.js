@@ -6,7 +6,7 @@
   window.__cgwLoaded = true;
 
   const STORE_KEY = 'cgw-settings';
-  const DEFAULTS = { enabled: true, amount: 'normal', extras: true, scene: true }; // keep in sync with popup.js
+  const DEFAULTS = { enabled: true, amount: 'normal', extras: true, scene: true, look: 'village' }; // keep in sync with popup.js
   const AMOUNT = { light: 0.5, normal: 1, heavy: 1.7 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const COL = 4;        // px per snow-cap column
@@ -37,7 +37,7 @@
   let deco = null;               // aurora + corner fairy lights (DOM/CSS)
   let icicles = null;            // { span, list }
   let sleigh = null, nextSleigh = 0, sparks = [];
-  let typing = false, hush = 0;  // hush eases 0 → 1 while there is text in the composer
+  let typing = false, typedChars = 0, hush = 0;  // hush eases 0 → 1 while there is text in the composer
   let calm = null;               // greeting box in canvas coords; flakes fade out around it
   let pileMax = MAX_PILE;        // less when the greeting sits close to the composer
   let capBox = null, powder = [], capGone = false; // the snow cap puffs away when you send
@@ -178,6 +178,20 @@
     return form && form.getBoundingClientRect().width >= 280 ? form : wide;
   }
 
+  // Everything here floats above the page, so it has to hide while a dialog ("Create project",
+  // settings, search…) covers the composer. It is only hidden: the snow pile is kept.
+  const DIALOG_SEL = 'dialog[open], [role="dialog"], [role="alertdialog"]';
+  let covered = false;
+  function updateCovered() {
+    covered = false;
+    if (pill?.isConnected && [...document.querySelectorAll(DIALOG_SEL)].some((d) => isRendered(d))) {
+      const r = pill.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      covered = !!hit && !pill.contains(hit); // a small popup elsewhere leaves the composer on top
+    }
+    for (const el of [canvas, frost, deco, tree, village]) el?.classList.toggle('cgw-covered', covered);
+  }
+
   // ---------- canvas area (the <main> column, not the sidebar) ----------
   function updateArea() {
     const m = document.querySelector('main');
@@ -293,6 +307,16 @@
       return;
     }
   }
+  // It does not snow indoors: a look can name places where flakes melt away.
+  function shelterAt(x, y) {
+    let k = 1;
+    for (const b of town?.scene?.shelter || []) {
+      const dx = Math.max(b.l - x, 0, x - b.r), dy = Math.max(b.t - y, 0, y - b.b);
+      k = Math.min(k, Math.hypot(dx, dy) / 34);
+    }
+    return k;
+  }
+
   function calmAt(x, y) {
     if (!calm) return 1;
     const dx = Math.max(calm.l - x, 0, x - calm.r), dy = Math.max(calm.t - y, 0, y - calm.b);
@@ -420,9 +444,11 @@
 
     const wind = Math.sin(t / 6000) * 0.35 + Math.sin(t / 2300) * 0.1;
     const { crisp, crystals } = getSprites();
-    const pace = 1 - 0.35 * hush, fade = 1 - 0.55 * hush;
-    drawMoon(W, H, fade);
-    drawVillageLife(t, fade);
+    const leaving = finaleAt ? Math.max(0, 1 - (t - finaleAt) / 450) : 1; // the rest bows out first
+    const pace = 1 - 0.35 * hush, fade = (1 - 0.55 * hush) * leaving;
+    drawMoon(W, H, fade, pr && { l: pl, r: pR, t: pt, b: pb });
+    drawVillageLife(t, fade, dt);
+    if (settings.look === 'castle' && settings.extras) drawCandles(t, W, H, pr && { l: pl, r: pR }, fade);
     for (const f of flakes) {
       const prevY = f.y;
       f.phase += 0.016 * f.freq * dt;
@@ -459,7 +485,7 @@
       }
       if (f.y > H + 14) { Object.assign(f, makeFlake(false)); continue; }
 
-      ctx.globalAlpha = f.a * fade * calmAt(f.x, f.y);
+      ctx.globalAlpha = f.a * fade * calmAt(f.x, f.y) * shelterAt(f.x, f.y);
       if (f.near) {
         f.spin += f.turn * dt * pace;
         ctx.save();
@@ -484,6 +510,7 @@
       }
     }
     drawPowder(dt);
+    if (finaleAt) { behindComposer(); return; }
     drawShootingStar(t, dt, W, H, dark);
     drawSleigh(t, dt, W, H, dark);
   }
@@ -531,11 +558,11 @@
     }
   }
 
-  // ---------- rare Santa sleigh ----------
+  // ---------- rare Santa sleigh (an owl over the castle) ----------
   const SLEIGH_SCALE = 0.85;
   function drawSleigh(t, dt, W, H, dark) {
     if (reduced) return;
-    if (!sleigh && t >= nextSleigh && W > 400 && settings.extras && !typing && !shooting) {
+    if (!sleigh && t >= nextSleigh && W > 400 && settings.extras && settings.look !== 'stars' && !bigLook() && !typing && !shooting) {
       sleigh = { x: -110, y: H * (0.08 + Math.random() * 0.08), vx: (W + 230) / 660, phase: 0 };
     }
     const col = dark ? 'rgba(205,218,240,0.42)' : 'rgba(60,80,110,0.32)';
@@ -545,14 +572,15 @@
       s.x += s.vx * dt;
       s.phase += 0.09 * dt;
       const y = s.y + Math.sin(s.phase * 0.35) * 4 - (s.x / W) * 12;
-      if (Math.random() < 0.6 * dt) {
+      const owl = settings.look === 'castle';
+      if (!owl && Math.random() < 0.6 * dt) {
         sparks.push({
           x: s.x + 3 * SLEIGH_SCALE, y: y + 23 * SLEIGH_SCALE,
           vx: -0.25 - Math.random() * 0.4, vy: 0.15 + Math.random() * 0.3,
           life: 0, max: 45 + Math.random() * 35, r: 0.5 + Math.random() * 0.9,
         });
       }
-      drawSleighShape(s.x, y, s.phase, col);
+      (owl ? drawOwlShape : drawSleighShape)(s.x, y, s.phase, col);
       if (s.x > W + 120) { sleigh = null; nextSleigh = t + 30000 + Math.random() * 15000; }
     }
 
@@ -672,8 +700,9 @@
       left: area.left + 'px', top: area.top + 'px', width: area.width + 'px', height: area.height + 'px',
     });
     deco.classList.toggle('cgw-is-light', !dark);
-    deco.classList.toggle('cgw-plain', !settings.extras);
+    deco.classList.toggle('cgw-plain', !settings.extras || settings.look !== 'village');
     deco.classList.toggle('cgw-quiet', typing);
+    deco.classList.toggle('cgw-no-aurora', !!bigLook());
     deco.classList.toggle('cgw-narrow', area.width < 760); // keep the centre header clear
   }
 
@@ -687,6 +716,48 @@
   const VILLAGE_SEED = 1224; // fixed, so it is the same village every day
   let village = null, villageKey = '', villageUp = false, villageSince = 0, villageS = 0;
   let town = null;           // { top, windows, chimneys, box } in canvas coords
+
+  // Looks with a file of their own (ink.js, fireside.js). Each brings size(), box() and create().
+  const bigLook = () => globalThis.firstSnowLooks?.[settings.look];
+  let sceneSeed = (Math.random() * 2 ** 31) | 0, sceneIntro = true; // the opening plays once per new chat
+  let sceneLift = 0;
+  // They stand in front of the page, so they stay away from anything you could click or read there.
+  function sceneBlocked({ l, r, t, b }) {
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) {
+      const el = document.elementFromPoint(area.left + l + (r - l) * (0.04 + i * 0.184), area.top + t + (b - t) * (0.04 + j * 0.23));
+      if (el?.closest('a, button, input, textarea, select, li, article, form, [role="button"], [role="listitem"], [contenteditable="true"]')) return true;
+    }
+    return false;
+  }
+  // Small print along the bottom ("ChatGPT can make mistakes") stays readable: how far to stand above it.
+  function smallPrint({ l, r }) {
+    const bottom = area.top + area.height, seen = new Set(), range = document.createRange();
+    let lift = 0;
+    for (const up of [10, 22, 36]) for (let x = area.left + l + 6; x < area.left + r; x += 26) {
+      const el = document.elementFromPoint(x, bottom - up);
+      if (!el || seen.has(el)) continue;
+      seen.add(el);
+      for (const n of el.childNodes) {
+        if (n.nodeType !== 3 || !n.data.trim()) continue;
+        range.selectNodeContents(n);
+        const b = range.getBoundingClientRect();
+        if (b.height && b.right > area.left + l && b.left < area.left + r && b.top > bottom - 70) lift = Math.max(lift, Math.ceil(bottom - b.top + 5));
+      }
+    }
+    return lift;
+  }
+  function createScene(W, H, S, now) {
+    const scene = bigLook().create({
+      W, H, S, dark, reduced, now, seed: sceneSeed, lit: windowsLit(now),
+      intro: sceneIntro && !typing && !reduced, start: performance.now(),
+    });
+    sceneIntro = false;
+    const d = Math.min(devicePixelRatio || 1, 2);
+    village.width = W * d; village.height = (H - scene.top) * d; // H is where the scene stands
+    const g = village.getContext('2d');
+    g.setTransform(d, 0, 0, d, 0, 0);
+    town = { kind: 'scene', top: scene.top, box: scene.box, scene, g, painted: false };
+  }
 
   function windowsLit(d = new Date()) {
     if (d.getMonth() === 11) return Math.min(24, d.getDate());
@@ -706,28 +777,40 @@
     const W = area.width, H = area.height;
     // Only uses the empty space well below the composer and its suggestions.
     const room = pr ? area.top + H - pr.bottom : 0;
-    let S = Math.round(Math.min(230, H * 0.22, room - 130));
+    const look = bigLook();
+    let base = H;
+    if (look && !covered) sceneLift = smallPrint(look.box(W, H, look.size(W, H, room)));
+    if (look) base = H - sceneLift;
+    let S = Math.round(look ? look.size(W, base, room - sceneLift) : Math.min(230, H * 0.22, room - 130));
     // A long prompt makes the composer grow: hold still while typing, step aside if it gets close.
     if (typing && villageUp) S = room - 20 >= villageS ? villageS : 0;
     villageS = S;
+    if (look && S >= 105 && !covered && sceneBlocked(look.box(W, base, S))) S = 0;
     if (!settings.scene || S < 105 || W < 480) {
       villageUp = false; town = null;
       if (village) village.classList.remove('cgw-on');
       return;
     }
     const now = new Date(), glow = horizonGlow(now.getHours() + now.getMinutes() / 60);
-    const key = `${W}x${H}x${S}:${dark}:${glow[0]}`;
+    const key = `${W}x${H}x${S}:${dark}:${settings.look}:${look ? `${now.getDate()}:${sceneSeed}:${base}` : glow[0]}`;
     if (!village) {
       village = document.createElement('canvas');
       village.id = 'cgw-village';
       village.setAttribute('aria-hidden', 'true');
     }
-    if (key !== villageKey || !town) { paintVillage(W, H, S, glow); villageKey = key; }
+    if (key !== villageKey || !town) {
+      const paint = { castle: paintCastle, stars: paintStars }[settings.look] || paintVillage;
+      if (look) createScene(W, base, S, now);
+      else paint(W, H, S, glow);
+      villageKey = key;
+    }
     Object.assign(village.style, {
-      left: area.left + 'px', top: area.top + town.top + 'px', width: W + 'px', height: H - town.top + 'px',
+      left: area.left + 'px', top: area.top + town.top + 'px', width: W + 'px', height: (look ? base : H) - town.top + 'px',
     });
     village.classList.toggle('cgw-is-light', !dark);
     village.classList.toggle('cgw-quiet', typing);
+    village.classList.toggle('cgw-solid', !!look?.solid);
+    village.classList.toggle('cgw-scene', !!look);
     if (!village.isConnected) { document.body.appendChild(village); void village.offsetWidth; }
     if (!villageUp) { villageUp = true; villageSince = performance.now(); }
     village.classList.add('cgw-on');
@@ -849,8 +932,7 @@
   }
 
   let glowSprite = null;
-  function drawVillageLife(t, fade) {
-    if (!town) return;
+  function getGlow() {
     if (!glowSprite) {
       glowSprite = document.createElement('canvas');
       glowSprite.width = glowSprite.height = 48;
@@ -860,7 +942,20 @@
       grad.addColorStop(1, 'rgba(255,160,60,0)');
       g.fillStyle = grad; g.fillRect(0, 0, 48, 48);
     }
-    const { s, windows, chimneys } = town, { crisp } = getSprites();
+    return glowSprite;
+  }
+
+  function drawVillageLife(t, fade, dt) {
+    if (!town) return;
+    if (town.kind === 'stars') return drawConstellation(t, fade);
+    if (town.scene) {
+      if (!town.painted) { // only while the opening runs; after that the picture stands still
+        town.g.clearRect(0, 0, area.width, area.height - town.top);
+        town.painted = town.scene.paint(town.g, t);
+      }
+      return town.scene.live(ctx, t, dt, { fade: 1 - 0.3 * hush, typed: typedChars });
+    }
+    const { s, windows, chimneys, water } = town, { crisp } = getSprites(), glow = getGlow();
     for (const ch of chimneys) for (let i = 0; i < 16; i++) { // smoke
       const k = (t / 11000 + i / 16) % 1;
       const r = (1.3 + k * 5.5) * s;
@@ -872,26 +967,319 @@
       const on = reduced ? 1 : Math.max(0, Math.min(1, (t - villageSince - 900 - i * 150) / 450));
       if (!on) break;
       const w = windows[i], a = on * fade * (0.9 + 0.1 * Math.sin(t / (520 + i * 37) + i * 2));
-      const R = 11 * s;
+      const R = town.glow || 11 * s;
       ctx.globalAlpha = a * (dark ? 0.8 : 0.5);
-      ctx.drawImage(glowSprite, w.x + w.w / 2 - R, w.y + w.h / 2 - R, R * 2, R * 2);
+      ctx.drawImage(glow, w.x + w.w / 2 - R, w.y + w.h / 2 - R, R * 2, R * 2);
       ctx.globalAlpha = a;
       ctx.fillStyle = dark ? '#ffd694' : '#f3a83b';
-      ctx.fillRect(w.x, w.y, w.w, w.h);
+      if (!w.arch) { ctx.fillRect(w.x, w.y, w.w, w.h); continue; }
+      ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, [w.w / 2, w.w / 2, 0, 0]); ctx.fill();
+      // its reflection, wavering on the lake
+      const ry = water + (water - w.y - w.h) * 0.22 + 3, sway = reduced ? 0 : Math.sin(t / 700 + i * 1.3) * 1.6;
+      ctx.globalAlpha = a * (dark ? 0.3 : 0.25);
+      ctx.fillRect(w.x - 1 + sway, ry, w.w + 2, 1.3);
+      ctx.fillRect(w.x - sway, ry + 4, w.w, 1);
     }
     ctx.globalAlpha = 1;
   }
 
+  function sceneCanvas(W, H, S) {
+    const SH = Math.round(S * 1.5), d = Math.min(devicePixelRatio || 1, 2);
+    village.width = W * d; village.height = SH * d;
+    const g = village.getContext('2d');
+    g.setTransform(d, 0, 0, d, 0, 0);
+    return { g, SH, top: H - SH };
+  }
+
+  // ---------- look: a school of wizardry on a crag above a lake ----------
+  // Same advent calendar: 24 windows, the highest turret last.
+  function paintCastle(W, H, S) {
+    const { g, SH, top } = sceneCanvas(W, H, S), u = S / 175, rand = seeded(VILLAGE_SEED);
+    const water = SH - S * 0.2; // lake surface
+    const x0 = Math.round(W - Math.max(20, W * 0.06) - 285 * u);
+    const X = (x) => x0 + x * u, Y = (y) => water - y * u; // castle units, measured up from the lake
+    const c = dark
+      ? { far: '#111c2e', rock: ['#2c415f', '#142136'], wall: '#33476a', lit: '#425a80', roof: '#1d2b45',
+          snow: '#8ea8c8', pane: '#131926', lake: '64,100,150', pine: '#152338' }
+      : { far: '#e4ecf5', rock: ['#c9d7e7', '#e4ecf6'], wall: '#c3cfdf', lit: '#d3ddea', roof: '#8ea2bc',
+          snow: '#f4f8fc', pane: '#7f8da3', lake: '130,165,205', pine: '#a9bccd' };
+    const fill = (color, points) => {
+      g.fillStyle = color;
+      g.beginPath();
+      points.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
+      g.fill();
+    };
+    const box = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(X(x), Y(y + h), w * u, h * u); };
+    const pine = (x, h) => {
+      for (let k = 0; k < 3; k++) {
+        const y = water - h * (1 - k * 0.24), w = h * (0.13 + k * 0.06);
+        g.fillStyle = c.pine;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h * 0.5); g.lineTo(x - w, y + h * 0.5); g.fill();
+      }
+    };
+
+    // one low, distant shore, and a few pines at its far end
+    g.fillStyle = c.far;
+    g.beginPath(); g.moveTo(0, water);
+    for (let x = 0; x <= W + 8; x += 8) g.lineTo(x, water - (15 + 9 * Math.sin(x / 190 + 1) + 5 * Math.sin(x / 61)) * u);
+    g.lineTo(W, water); g.fill();
+    for (const [at, h] of [[0.05, 24], [0.068, 34], [0.09, 20], [0.102, 27]]) if (W * at < X(-150)) pine(W * at, h * u);
+
+    // the long bridge to the gatehouse
+    g.fillStyle = c.wall;
+    g.beginPath();
+    g.moveTo(X(-118), Y(38)); g.lineTo(X(20), Y(38)); g.lineTo(X(20), Y(0));
+    for (let x = -4; x >= -100; x -= 24) {
+      g.lineTo(X(x + 9), Y(0)); g.lineTo(X(x + 9), Y(17));
+      g.arc(X(x), Y(17), 9 * u, 0, Math.PI, true);
+      g.lineTo(X(x - 9), Y(0));
+    }
+    g.lineTo(X(-118), Y(0)); g.fill();
+    box(c.snow, -118, 38, 138, 1.6);
+
+    const windows = [];
+    const pane = (cx, y, w = 3.6, h = 7.5) => {
+      const p = { x: X(cx - w / 2), y: Y(y + h), w: w * u, h: h * u };
+      g.fillStyle = c.pane;
+      g.beginPath(); g.roundRect(p.x, p.y, p.w, p.h, [p.w / 2, p.w / 2, 0, 0]); g.fill();
+      windows.push({ ...p, y: p.y + top, arch: true });
+    };
+    // wall, a ledge, then a steep flared roof with snow on the moonlit side
+    const spire = (cx, w, base, wallTop, roof) => {
+      box(c.wall, cx - w / 2, base, w, wallTop - base);
+      box(c.lit, cx + w * 0.12, base, w * 0.38, wallTop - base);
+      box(c.lit, cx - w / 2 - 1.5, wallTop - 3, w + 3, 3);
+      const r = w / 2 + 3, tip = wallTop + roof;
+      const cone = (color, from) => {
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(X(cx), Y(tip));
+        g.quadraticCurveTo(X(cx + r * 0.3), Y(wallTop + roof * 0.3), X(cx + r), Y(wallTop));
+        g.lineTo(X(cx + from), Y(wallTop));
+        if (from < 0) g.quadraticCurveTo(X(cx - r * 0.3), Y(wallTop + roof * 0.3), X(cx), Y(tip));
+        g.fill();
+      };
+      cone(c.roof, -r);
+      g.globalAlpha = 0.55; cone(c.snow, r * 0.3); g.globalAlpha = 1;
+      box(c.snow, cx - 0.4, tip - 1, 0.8, 7);
+    };
+
+    spire(124, 24, 20, 132, 38);                  // the great tower
+    for (const [x, y] of [[119, 114], [129, 114], [124, 96], [119, 74], [129, 74]]) pane(x, y);
+    spire(146, 13, 20, 106, 26);
+    pane(146, 88); pane(146, 66);
+    spire(198, 16, 20, 108, 32);
+    for (const y of [92, 72, 52]) pane(198, y);
+    spire(222, 14, 8, 68, 22);
+    pane(222, 50);
+
+    box(c.wall, 154, 20, 32, 64);                 // square keep with battlements
+    for (let x = 154; x < 186; x += 7) { box(c.wall, x, 84, 4, 6); box(c.snow, x, 90, 4, 1.4); }
+    for (const [x, y] of [[163, 66], [177, 66], [163, 50], [177, 50]]) pane(x, y);
+
+    box(c.wall, 44, 20, 70, 64);                  // great hall
+    fill(c.roof, [[40, 84], [55, 112], [103, 112], [118, 84]]);
+    fill(c.snow, [[55, 112], [103, 112], [106, 107], [90, 108.5], [74, 106], [61, 108], [52, 106]]);
+    for (const x of [44, 114]) { box(c.lit, x - 3, 20, 6, 70); fill(c.snow, [[x - 3.5, 90], [x, 106], [x + 3.5, 90]]); }
+    for (let x = 55; x <= 103; x += 12) pane(x, 54, 4.6, 19);
+
+    spire(32, 18, 20, 94, 30);
+    pane(32, 74); pane(32, 55);
+    spire(-118, 16, 0, 58, 24);                   // gatehouse
+    pane(-118, 40);
+
+    for (let i = windows.length - 1; i > 0; i--) { // light them in a scattered order…
+      const j = Math.floor(rand() * (i + 1));
+      [windows[i], windows[j]] = [windows[j], windows[i]];
+    }
+    spire(138, 9, 112, 146, 24);                   // …and the highest turret last, on the 24th
+    fill(c.wall, [[133.5, 114], [142.5, 114], [134, 104]]);
+    pane(138, 133);
+
+    // the crag, hiding the feet of the towers
+    const crag = [[-20, 0], [-4, 16], [14, 38], [34, 45], [76, 42], [112, 47], [142, 42], [188, 39], [204, 28], [220, 16], [244, 14], [266, 5], [290, 0]];
+    const rock = g.createLinearGradient(0, Y(48), 0, water);
+    rock.addColorStop(0, c.rock[0]); rock.addColorStop(1, c.rock[1]);
+    fill(rock, crag);
+    g.strokeStyle = c.snow; g.globalAlpha = 0.6; g.lineWidth = 1.5 * u; g.lineJoin = 'round';
+    g.beginPath(); crag.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); g.stroke();
+    g.globalAlpha = 0.28; g.lineWidth = u;
+    for (const [x, y] of [[20, 32], [52, 34], [96, 30], [132, 33], [170, 28], [214, 14], [68, 20], [150, 16]]) {
+      g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x + 7), Y(y - 9)); g.lineTo(X(x + 5), Y(y - 17)); g.stroke();
+    }
+    g.globalAlpha = 1;
+    for (const [x, h] of [[-12, 22], [2, 30], [240, 28], [254, 40], [270, 24]]) pine(X(x), h * u);
+
+    // lake
+    const lake = g.createLinearGradient(0, water, 0, SH);
+    lake.addColorStop(0, `rgba(${c.lake},0.26)`); lake.addColorStop(1, `rgba(${c.lake},0.05)`);
+    g.fillStyle = lake; g.fillRect(0, water, W, SH - water);
+    g.fillStyle = `rgba(${c.lake},0.55)`; g.fillRect(0, water, W, 1);
+    for (let i = 0; i < W / 18; i++) g.fillRect(rand() * W, water + 4 + rand() ** 1.5 * (SH - water - 6), 6 + rand() * 22, 1);
+
+    town = {
+      kind: 'castle', top, s: u, windows, chimneys: [], glow: 8.5 * u, water: water + top,
+      box: { l: X(-130), r: X(290), t: top + Y(172), b: H - 4 },
+    };
+  }
+
+  // ---------- look: a reindeer among the stars ----------
+  // One star a day; the lines draw it in, antlers last.
+  const DEER = [ // in the order they light: [x, y]
+    [18, 76], [30, 86], [58, 94], [74, 116], [70, 144], [72, 172], [44, 122], [50, 148], // head, chest, front legs
+    [128, 116], [156, 106], [170, 138], [160, 172], [154, 78], [170, 64], [120, 86], [86, 82], // hind leg, back
+    [56, 52], [78, 55], [38, 60], [60, 32], [38, 22], [80, 17], [66, -2], [104, 10], // head, antlers
+  ];
+  const DEER_LINKS = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [3, 6], [6, 7], [3, 8], [8, 9], [9, 10], [10, 11], [9, 12],
+    [12, 13], [12, 14], [14, 15], [15, 16], [16, 17], [16, 18], [0, 18], [16, 19], [19, 20], [19, 21], [21, 22], [21, 23]];
+
+  function paintStars(W, H, S) {
+    const { g, SH, top } = sceneCanvas(W, H, S), rand = seeded(VILLAGE_SEED);
+    const k = (S * 1.2) / 175;
+    const x0 = W - Math.max(36, W * 0.06) - 152 * k, y0 = H - 172 * k - 34;
+    g.fillStyle = dark ? '#c9dcff' : '#6d86ad';
+    for (let i = 0; i < W / 22; i++) { // a few far stars, so the deer has a sky to stand in
+      g.globalAlpha = 0.08 + rand() * 0.22;
+      const r = 0.4 + rand() * 0.8;
+      g.beginPath(); g.arc(rand() * W, SH * (0.15 + rand() * 0.85), r, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+    const stars = DEER.map(([x, y]) => ({ x: x0 + (x - 18) * k, y: y0 + y * k }));
+    town = { kind: 'stars', top, s: k, stars, box: { l: x0 - 14, r: x0 + 152 * k + 14, t: y0 - 16, b: y0 + 172 * k + 14 } };
+  }
+
+  function drawConstellation(t, fade) {
+    const { s, stars } = town, lit = windowsLit();
+    const on = (i) => i >= lit ? 0 : reduced ? 1 : Math.max(0, Math.min(1, (t - villageSince - 900 - i * 150) / 450));
+    const [line, core] = dark ? ['170,198,255', '#f2f6ff'] : ['76,108,160', '#4c6ca0'];
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgb(${line})`;
+    ctx.globalAlpha = 0.45 * fade;
+    ctx.beginPath();
+    for (const [a, b] of DEER_LINKS) { // each line grows from the older star to the newer one
+      const k = on(b);
+      if (!k || !on(a)) continue;
+      const p = stars[a], q = stars[b], dx = q.x - p.x, dy = q.y - p.y;
+      const gap = 5 / Math.hypot(dx, dy), end = gap + (1 - 2 * gap) * k;
+      ctx.moveTo(p.x + dx * gap, p.y + dy * gap);
+      ctx.lineTo(p.x + dx * end, p.y + dy * end);
+    }
+    ctx.stroke();
+
+    stars.forEach((p, i) => {
+      const k = on(i), crown = i === stars.length - 1; // the 24th, at the tip of the antlers
+      const twinkle = reduced ? 1 : 0.82 + 0.18 * Math.sin(t / (600 + (i % 7) * 90) + i * 2.4);
+      const color = crown && k ? (dark ? '#ffe2a0' : '#d99a2b') : core;
+      const r = (crown ? 3 : i % 5 === 0 ? 2.3 : 1.7) * Math.sqrt(s);
+      if (k) {
+        const R = (crown ? 17 : 8) * s;
+        ctx.globalAlpha = k * twinkle * fade * (crown ? 0.9 : 0.3);
+        if (crown) ctx.drawImage(getGlow(), p.x - R, p.y - R, R * 2, R * 2);
+        else { ctx.fillStyle = `rgb(${line})`; ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.5, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.beginPath();
+      if (!k) { // not yet: a small ring, so the shape to come is just visible
+        ctx.globalAlpha = 0.45 * fade;
+        ctx.strokeStyle = `rgb(${line})`;
+        ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2); ctx.stroke();
+        return;
+      }
+      ctx.globalAlpha = twinkle * (0.35 + 0.65 * k) * fade;
+      ctx.fillStyle = color;
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+      if (crown && k) { // four-point sparkle
+        const long = 13 * s * twinkle;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - long); ctx.quadraticCurveTo(p.x, p.y, p.x + long * 0.7, p.y);
+        ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + long); ctx.quadraticCurveTo(p.x, p.y, p.x - long * 0.7, p.y);
+        ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - long);
+        ctx.fill();
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- castle look: floating candles in the margins beside the composer ----------
+  const CANDLES = [ // side (0 left, 1 right), across the margin, down the sky, length
+    [0, 0.12, 0.2, 17], [0, 0.42, 0.62, 12], [0, 0.66, 0.08, 10], [0, 0.86, 0.45, 15], [0, 0.22, 0.98, 11], [0, 0.6, 0.88, 14],
+    [1, 0.2, 0.72, 14], [1, 0.55, 0.95, 11], [1, 0.82, 0.55, 17], [1, 0.9, 0.1, 10],
+  ];
+  function drawCandles(t, W, H, composer, fade) {
+    if (!composer) return;
+    const margins = [[0, composer.l], [composer.r, W]], glow = getGlow();
+    CANDLES.forEach(([side, across, down, len], i) => {
+      const [a, b] = margins[side];
+      if (b - a < 90) return;
+      const x = a + 30 + across * (b - a - 60);
+      const y = 84 + down * H * 0.36 + (reduced ? 0 : Math.sin(t / 1400 + i * 1.7) * 5);
+      if (moonAt && Math.hypot(x - moonAt.x, y - moonAt.y) < 70) return;
+      const flicker = reduced ? 1 : 0.86 + 0.14 * Math.sin(t / 90 + i * 5) * Math.sin(t / 233 + i);
+      ctx.globalAlpha = 0.6 * flicker * fade;
+      ctx.drawImage(glow, x - 18, y - 22, 36, 36);
+      ctx.globalAlpha = 0.6 * fade;
+      ctx.fillStyle = dark ? '#e9dfc8' : '#b7a586';
+      ctx.beginPath(); ctx.roundRect(x - 1.7, y, 3.4, len, 1.2); ctx.fill();
+      ctx.globalAlpha = 0.95 * fade;
+      ctx.fillStyle = dark ? '#ffd58a' : '#e8932f';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 8 * flicker);
+      ctx.quadraticCurveTo(x + 3, y - 2.5, x, y - 1);
+      ctx.quadraticCurveTo(x - 3, y - 2.5, x, y - 8 * flicker);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- castle look: an owl with a letter, in place of the sleigh ----------
+  function drawOwlShape(ox, oy, phase, col) {
+    const flap = Math.sin(phase * 2.2);
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.fillStyle = col;
+    for (const [dx, lift] of [[5, flap * 0.7], [0, flap]]) { // far wing, near wing
+      ctx.beginPath();
+      ctx.moveTo(dx + 4, -1);
+      ctx.quadraticCurveTo(dx, -6 - 14 * lift, dx - 20, -3 - 19 * lift);
+      ctx.quadraticCurveTo(dx - 15, -4 - 9 * lift, dx - 12, -1 - 6 * lift);
+      ctx.quadraticCurveTo(dx - 9, -2 - 3 * lift, dx - 6, 3);
+      ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(0, 1, 10, 5.5, -0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -2, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(6, -5); ctx.lineTo(6.5, -10); ctx.lineTo(10, -6.5); ctx.lineTo(13.5, -10); ctx.lineTo(14, -5); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-17, 4); ctx.lineTo(-8, 5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,200,110,0.9)';
+    ctx.fillRect(9.5, -3.5, 1.6, 1.6); ctx.fillRect(13, -3.5, 1.4, 1.6);
+    // the letter, held underneath
+    ctx.fillStyle = 'rgba(240,228,198,0.75)';
+    ctx.fillRect(-4, 8, 12, 8);
+    ctx.strokeStyle = 'rgba(110,90,70,0.7)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(-4, 8); ctx.lineTo(2, 12.5); ctx.lineTo(8, 8); ctx.stroke();
+    ctx.fillStyle = 'rgba(190,60,60,0.85)'; // wax seal
+    ctx.beginPath(); ctx.arc(2, 12.6, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
   // ---------- the moon, in tonight's real phase (dark mode, 4pm to 8am) ----------
-  let moon = null, moonKey = '';
-  function drawMoon(W, H, fade) {
+  let moon = null, moonKey = '', moonAt = null;
+  function drawMoon(W, H, fade, composer) {
     const now = new Date(), h = now.getHours();
+    moonAt = null;
     if (!settings.scene || !dark || W < 760 || (h >= 8 && h < 16)) return;
     let p = ((now - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 / 29.530588853) % 1; // 0 new, 0.5 full
     if (p < 0) p += 1;
     if (moonKey !== p.toFixed(2)) { moonKey = p.toFixed(2); moon = paintMoon(p); }
+    let x = W * 0.8;
+    const y = H * 0.17, c = composer;
+    // A project page has its composer near the top: move into the margin beside it, or stay away.
+    if (c && x > c.l - 40 && x < c.r + 40 && y > c.t - 50 && y < c.b + 40) {
+      if (W - c.r < 80) return;
+      x = (c.r + W) / 2;
+    }
     ctx.globalAlpha = fade;
-    ctx.drawImage(moon, W * 0.8 - 80, H * 0.17 - 80, 160, 160);
+    ctx.drawImage(moon, x - 80, y - 80, 160, 160);
+    moonAt = { x, y };
     ctx.globalAlpha = 1;
   }
 
@@ -926,7 +1314,7 @@
   // ---------- things you can click ----------
   // Listens only; clicks always reach the page, and buttons and text are left alone.
   function play(e) {
-    if (!active || e.button || e.target.closest?.('a, button, input, textarea, select, label, summary, form, dialog, nav, aside, [role="button"], [role="dialog"], [role="menu"], [contenteditable="true"]')) return;
+    if (!active || covered || e.button || e.target.closest?.('a, button, input, textarea, select, label, summary, form, dialog, nav, aside, [role="button"], [role="dialog"], [role="menu"], [contenteditable="true"]')) return;
     if (String(getSelection())) return;
     const x = e.clientX - area.left, y = e.clientY - area.top;
     if (x < 0 || y < 0 || x > area.width || y > area.height) return;
@@ -934,16 +1322,26 @@
       const r = tree.getBoundingClientRect();
       if (e.clientX > r.left + 10 && e.clientX < r.right - 10 && e.clientY > r.top) return shakeTree(r);
     }
-    if (town && x > town.box.l && x < town.box.r && y > town.box.t && y < town.box.b) {
+    if (town?.scene) {
+      const did = town.scene.click(x, y, performance.now());
+      if (did === 'again') { // paint a new one
+        sceneSeed = (Math.random() * 2 ** 31) | 0; sceneIntro = true;
+        return updateVillage();
+      }
+      if (did) return did.text && say(did.text, {
+        x: Math.max(area.left + 150, Math.min(innerWidth - 170, area.left + did.x)), bottom: innerHeight - area.top - did.y,
+      });
+    } else if (town && x > town.box.l && x < town.box.r && y > town.box.t && y < town.box.b) {
       const now = new Date(), lit = windowsLit(now), left = 24 - now.getDate();
       villageSince = performance.now() - 700; // light them all again
       if (now.getMonth() !== 11) return;
       const at = { // just above the rooftops
-        x: area.left + Math.max(180, (town.box.l + town.box.r) / 2),
+        x: Math.min(innerWidth - 170, area.left + Math.max(180, (town.box.l + town.box.r) / 2)),
         bottom: innerHeight - area.top - town.box.t + 12,
       };
-      return say(left > 0 ? `${lit} of 24 windows lit. ${left} ${left === 1 ? 'day' : 'days'} to Christmas Eve`
-        : left === 0 ? 'All 24 windows lit. It’s Christmas Eve' : 'All 24 windows lit. Merry Christmas', at);
+      const what = town.kind === 'stars' ? 'stars' : 'windows';
+      return say(left > 0 ? `${lit} of 24 ${what} lit. ${left} ${left === 1 ? 'day' : 'days'} to Christmas Eve`
+        : left === 0 ? `All 24 ${what} lit. It’s Christmas Eve` : `All 24 ${what} lit. Merry Christmas`, at);
     }
     gust(x, y);
   }
@@ -1086,7 +1484,7 @@
   }
 
   function updateTree() {
-    if (!settings.extras || !treeFits()) return hideTree();
+    if (!settings.extras || settings.look !== 'village' || !treeFits()) return hideTree();
     if (!tree) tree = buildTree();
     if (!tree.isConnected) { document.body.appendChild(tree); treeUp = false; }
     positionTree();
@@ -1129,6 +1527,7 @@
   function updateMelt() {
     const n = typedLength();
     typing = n > 0;
+    typedChars = n;
     if (deco) deco.classList.toggle('cgw-quiet', typing);
     if (village) village.classList.toggle('cgw-quiet', typing);
     if (!frost) return;
@@ -1281,9 +1680,37 @@
   }
 
   // ---------- lifecycle ----------
+  // After you send, a look may finish with a short scene of its own. Any key, click or scroll ends it.
+  let sentAt = -1e9, finaleAt = 0, finaleTimer = 0;
+  // ChatGPT moves the composer to the bottom after sending; the scene passes behind it, never over its buttons.
+  let sentFrom = null;
+  function behindComposer() {
+    const r = findPill()?.getBoundingClientRect();
+    if (!r || !village || !town || (sentFrom && r.top - area.top < sentFrom.y + 40)) { if (village) village.style.clipPath = ''; return; }
+    const x = r.left - area.left - 3, y = r.top - area.top - 3, w = r.width + 6, h = r.height + 6, q = Math.min(h / 2, 28), top = y - town.top;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.globalAlpha = 1; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, q); ctx.fill();
+    ctx.restore();
+    village.style.clipPath = `path(evenodd, "M0 0H${area.width}V${area.height}H0Z M${x + q} ${top}h${w - 2 * q}a${q} ${q} 0 0 1 ${q} ${q}v${h - 2 * q}a${q} ${q} 0 0 1 ${-q} ${q}h${2 * q - w}a${q} ${q} 0 0 1 ${-q} ${-q}v${2 * q - h}a${q} ${q} 0 0 1 ${q} ${-q}z")`;
+  }
+  function endFinale() {
+    clearTimeout(finaleTimer);
+    finaleAt = 0;
+    canvas.classList.remove('cgw-on');
+    if (village) village.classList.remove('cgw-on', 'cgw-leaving');
+  }
+  for (const type of ['keydown', 'pointerdown', 'wheel']) {
+    document.addEventListener(type, () => { if (finaleAt && performance.now() - finaleAt > 150) endFinale(); }, { capture: true, passive: true });
+  }
+
   function activate() {
     active = true;
     clearTimeout(stopTimer);
+    clearTimeout(finaleTimer);
+    finaleAt = 0;
+    if (village) { village.classList.remove('cgw-leaving'); village.style.clipPath = ''; }
     capGone = false; powder = [];
     if (!canvas.isConnected) document.body.appendChild(canvas);
     void canvas.offsetWidth;
@@ -1298,12 +1725,18 @@
   function deactivate() {
     active = false;
     if (lastReason === 'chat') puffCap();
-    canvas.classList.remove('cgw-on');
+    let hold = 0;
+    if (lastReason === 'chat' && town?.scene && canvas.isConnected && !reduced && performance.now() - sentAt < 3000) {
+      finaleAt = performance.now();
+      hold = town.scene.finale(finaleAt, sentFrom);
+      village.classList.add('cgw-leaving');
+      finaleTimer = setTimeout(endFinale, hold);
+    } else canvas.classList.remove('cgw-on');
     if (frost) frost.classList.remove('cgw-on');
     hideTree();
     hideDeco();
     villageUp = false;
-    if (village) village.classList.remove('cgw-on');
+    if (village && !finaleAt) village.classList.remove('cgw-on');
     clearTimeout(stopTimer);
     stopTimer = setTimeout(() => {
       cancelAnimationFrame(rafId);
@@ -1314,7 +1747,9 @@
       if (deco) deco.remove();
       if (village) village.remove();
       pill = null; cap = null; capBox = null; calm = null; hush = 0;
-    }, 900);
+      town = null; finaleAt = 0; sceneIntro = true;
+      sceneSeed = (Math.random() * 2 ** 31) | 0; // a different picture next time
+    }, 900 + hold);
   }
 
   function check() {
@@ -1337,6 +1772,10 @@
     ensureFrost();
     updateMelt();
     updateCalm();
+    if (!active && town?.scene?.over) { // its finale has played; start a fresh picture
+      town = null; sceneIntro = true;
+      sceneSeed = (Math.random() * 2 ** 31) | 0;
+    }
     updateVillage();
     if (!active) activate();
     else {
@@ -1346,6 +1785,7 @@
       updateTree();
       positionDeco();
     }
+    updateCovered();
   }
 
   document.addEventListener('keydown', (e) => {
@@ -1359,7 +1799,13 @@
   }, true);
 
   // Catch the send immediately instead of waiting for the next poll.
-  const soon = () => { setTimeout(check, 60); setTimeout(check, 250); };
+  const soon = () => {
+    if (typing && performance.now() - sentAt > 500) { // remember where the composer was; it moves away at once
+      sentAt = performance.now();
+      sentFrom = capBox && { x: capBox.x + capBox.w / 2, y: capBox.y + 20 };
+    }
+    setTimeout(check, 60); setTimeout(check, 250);
+  };
   document.addEventListener('click', (e) => {
     if (active && e.target.closest?.(SEND_SEL)) soon();
   }, true);
@@ -1378,10 +1824,14 @@
 
   addEventListener('resize', () => active && check());
 
+  // Dialogs are added to <body>; react right away instead of at the next poll.
+  new MutationObserver(() => active && updateCovered()).observe(document.body, { childList: true });
+
   // ---------- toolbar popup ----------
   globalThis.chrome?.storage?.onChanged?.addListener((changes, where) => {
     if (where !== 'local') return;
     for (const k of Object.keys(DEFAULTS)) if (changes[k]) settings[k] = changes[k].newValue ?? DEFAULTS[k];
+    if (changes.look) { sleigh = null; sparks = []; villageUp = false; town = null; sceneIntro = true; } // start the new one afresh
     fitFlakes();
     check();
   });

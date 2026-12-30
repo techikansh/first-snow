@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- The five looks under each other. Serve the repo root and open /dev/compare.html -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First Snow looks</title>
+<style>
+  body { margin: 0; padding: 20px; background: #111; color: #eee; font: 15px system-ui, sans-serif; }
+  h2 { margin: 24px 0 8px; font-size: 15px; font-weight: 600; }
+  a { color: #8fb8ff; font-weight: 400; margin-left: 10px; }
+  div { width: 710px; height: 410px; overflow: hidden; border: 1px solid #333; border-radius: 8px; }
+  iframe { width: 1420px; height: 820px; border: 0; transform: scale(0.5); transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<script>
+  for (const [look, name] of [['village', 'Village (current)'], ['castle', 'Castle'], ['stars', 'Stars'], ['ink', 'Ink'], ['fireside', 'Fireside']]) {
+    const src = `preview.html?shell=classic&theme=dark&look=${look}&at=2026-12-24T19:00`;
+    document.body.insertAdjacentHTML('beforeend',
+      `<h2>${name}<a href="${src}">open full size</a></h2><div><iframe src="${src}" title="${name}"></iframe></div>`);
+  }
+</script>
+</body>
+</html>

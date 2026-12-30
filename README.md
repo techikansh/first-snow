@@ -6,17 +6,42 @@ Falling snow, a snow cap that builds up on top of the composer, and frosted corn
 empty new-chat screen. It fades out as soon as the chat has a message (URL becomes `/c/…` or a
 message bubble appears) and comes back on a fresh new chat.
 
-Along the bottom sits a small winter village:
+There are five looks. Pick one in the toolbar popup:
+- **Village** (the default), described below.
+- **Castle:** a school of wizardry on a crag above a lake, its 24 windows reflected in the water. Floating
+  candles hang beside the composer and an owl carries a letter across now and then. No tree, fairy lights or
+  sleigh.
+- **Stars:** the quietest. A reindeer constellation in the corner gains one star a day, antlers last. Days
+  still to come show as small rings. No tree, fairy lights, sleigh or village.
+- **Ink:** one sweep of a palm paints a mountain, a swordsman steps onto its peak and a dragon draws itself
+  towards him. When you send, he leaps and cuts, and the dragon bursts into ink. Every new chat paints a different
+  mountain; click it for another. The plum branch is an old Chinese winter calendar: 9 blossoms of 9 petals,
+  one petal a day from 22 December until spring. Click it to see the day.
+- **Fireside:** a stone fireplace, a sleeping cat and snow at the window. The garland gains one light a day until
+  Christmas Eve and the mantel clock shows the real time. The fire grows a little as you write, and the cat looks up at
+  longer messages. When you send, your message folds into a letter and flies into the fire. You can stroke the cat
+  and stir the fire.
+
+In Ink and Fireside the send-off lasts under two seconds, over the page and never in its way: any key, click or
+scroll ends it at once. With `prefers-reduced-motion` both looks are still pictures without opening or send-off.
+
+`dev/compare.html` shows all five under each other, and `dev/studio.html` freezes Ink and Fireside at any moment for a close look.
+
+Along the bottom of the Village look sits a small winter village:
 - It works like an advent calendar. One more window lights up each day from 1 to 24 December, the church
   tower last. All 24 stay lit until 6 January; the rest of the year six are on.
 - The glow behind the mountains follows your clock: dusk, night, dawn, day.
-- In dark mode the moon is out from 4pm to 8am, in its real phase for that date.
+- In dark mode the moon is out from 4pm to 8am, in its real phase for that date. Where the composer sits
+  high (project pages), it moves into the margin beside it, or stays away if there is no room.
 - It only uses empty space below the composer, page text stays readable through it, and it hides in small windows.
 
 Things to click (clicks still reach the page as usual):
 - the village: the windows light up again and you see how many days are left
 - the tree: snow falls off and the lights change colour
 - empty space: a gust blows the snow away
+
+While a dialog (such as "Create project") covers the composer, everything above hides, and it comes back
+when the dialog closes.
 
 Extras (same lifecycle as the snow):
 - A Christmas tree pops up in the bottom-right corner (twinkling lights, glowing star, wiggles on hover).

@@ -1,5 +1,12 @@
 // Toolbar popup: settings, plus a plain answer to "why is it not snowing?".
-const DEFAULTS = { enabled: true, amount: 'normal', extras: true, scene: true }; // keep in sync with content.js
+const DEFAULTS = { enabled: true, amount: 'normal', extras: true, scene: true, look: 'village' }; // keep in sync with content.js
+const LOOKS = { // what the two switches below control in each look
+  village: ['A new window lights up every day until Christmas Eve', 'Tree, fairy lights and sleigh'],
+  castle: ['A new window lights up every day until Christmas Eve', 'Floating candles and an owl'],
+  stars: ['A new star lights up every day until Christmas Eve', 'This look has none'],
+  ink: ['A new petal opens every day from 22 December', 'This look has none'],
+  fireside: ['A new light on the garland every day until Christmas Eve', 'This look has none'],
+};
 const STATUS = {
   '': 'Snowing on this page.',
   disabled: 'Turned off.',
@@ -12,8 +19,12 @@ function show(settings) {
   $('enabled').checked = settings.enabled;
   $('extras').checked = settings.extras;
   $('scene').checked = settings.scene;
-  const pick = document.querySelector(`[name="amount"][value="${settings.amount}"]`);
-  if (pick) pick.checked = true;
+  for (const name of ['amount', 'look']) {
+    const pick = document.querySelector(`[name="${name}"][value="${settings[name]}"]`);
+    if (pick) pick.checked = true;
+  }
+  [$('scene-note').textContent, $('extras-note').textContent] = LOOKS[settings.look] || LOOKS.village;
+  $('extras').disabled = !['village', 'castle'].includes(settings.look);
   document.body.classList.toggle('off', !settings.enabled);
 }
 
@@ -37,6 +48,7 @@ $('enabled').addEventListener('change', (e) => save({ enabled: e.target.checked 
 $('extras').addEventListener('change', (e) => save({ extras: e.target.checked }));
 $('scene').addEventListener('change', (e) => save({ scene: e.target.checked }));
 $('amount').addEventListener('change', (e) => save({ amount: e.target.value }));
+$('look').addEventListener('change', (e) => save({ look: e.target.value }));
 
 chrome.storage.local.get(DEFAULTS).then(show);
 refreshStatus();

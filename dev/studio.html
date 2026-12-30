@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- Close-ups of the ink and fireside looks, frozen at chosen moments. Serve the repo root and open /dev/studio.html with:
+       look=ink|fireside   theme=dark|light   at=2026-12-30   seed=1
+       W=1160 H=820 S=250  the page size and scene height to imitate
+       ages=600,1200,9000  one picture per moment (ms after the scene starts); add sent=300 for "300 ms after sending"
+       reduced=1           as with prefers-reduced-motion
+       typed=80            characters in the composer
+       crop=1              only the scene, not the empty page above it
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First Snow studio</title>
+<style>body { margin: 0; font: 12px system-ui; } canvas { display: block; } p { margin: 4px 8px; opacity: 0.6; }</style>
+</head>
+<body>
+<script src="../ink.js"></script>
+<script src="../fireside.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), num = (k, d) => Number(q.get(k) ?? d);
+  const dark = q.get('theme') !== 'light', W = num('W', 1160), H = num('H', 820), S = num('S', 250), cropped = q.get('crop') !== '0';
+  document.body.style.background = dark ? '#212121' : '#fff';
+  document.body.style.color = dark ? '#fff' : '#000';
+  const look = firstSnowLooks[q.get('look') || 'ink'], now = new Date((q.get('at') || '2026-12-30') + 'T19:00');
+  const lit = now.getMonth() === 11 ? Math.min(24, now.getDate()) : 24;
+  window.times = [];
+  for (const age of (q.get('ages') || '9000').split(',').map(Number)) {
+    const sent = q.has('sent') ? num('sent') : -1, t0 = performance.now();
+    const scene = look.create({ W, H, S, dark, reduced: q.get('reduced') === '1', now, seed: num('seed', 1), lit, intro: q.get('reduced') !== '1', start: 0 });
+    const built = performance.now() - t0, d = devicePixelRatio, still = document.createElement('canvas'), out = document.createElement('canvas');
+    still.width = out.width = W * d; still.height = (H - scene.top) * d;
+    const top = cropped ? scene.top - 20 : 0;
+    out.height = (H - top) * d; out.style.width = W + 'px';
+    const g = still.getContext('2d'), c = out.getContext('2d');
+    g.scale(d, d); scene.paint(g, age);
+    c.scale(d, d); c.translate(0, -top);
+    const step = (t) => { c.clearRect(0, 0, W, H); c.drawImage(still, 0, scene.top, W, H - scene.top); scene.live(c, t, 1, { fade: 1, typed: num('typed', 0) }); };
+    for (let t = Math.max(0, age - num('warm', 0)); t < age; t += 16.7) step(t); // let particles and springs settle
+    const t1 = performance.now(); step(age); const frame = performance.now() - t1;
+    if (sent >= 0) { scene.finale(age, { x: W / 2, y: H * 0.45 }); for (let t = 0; t <= sent; t += 16.7) step(age + t); }
+    times.push({ age, built: Math.round(built), frame: +frame.toFixed(1) });
+    if (q.get('labels') !== '0') document.body.insertAdjacentHTML('beforeend', `<p>${age} ms${sent >= 0 ? `, ${sent} ms after sending` : ''}</p>`);
+    document.body.appendChild(out);
+  }
+</script>
+</body>
+</html>

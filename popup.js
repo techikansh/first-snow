@@ -1,5 +1,5 @@
 // Toolbar popup: settings, plus a plain answer to "why is it not snowing?".
-const DEFAULTS = { enabled: true, amount: 'normal', extras: true, scene: true, look: 'village' }; // keep in sync with content.js
+const DEFAULTS = { enabled: true, amount: 'normal', extras: true, scene: true, look: 'lanterns' }; // keep in sync with content.js
 const LOOKS = { // what the two switches below control in each look
   village: ['A new window lights up every day until Christmas Eve', 'Tree, fairy lights and sleigh'],
   castle: ['A new window lights up every day until Christmas Eve', 'Floating candles and an owl'],

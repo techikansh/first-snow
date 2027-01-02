@@ -6,7 +6,7 @@
   window.__cgwLoaded = true;
 
   const STORE_KEY = 'cgw-settings';
-  const DEFAULTS = { enabled: true, amount: 'normal', extras: true, scene: true, look: 'village' }; // keep in sync with popup.js
+  const DEFAULTS = { enabled: true, amount: 'normal', extras: true, scene: true, look: 'lanterns' }; // keep in sync with popup.js
   const AMOUNT = { light: 0.5, normal: 1, heavy: 1.7 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const COL = 4;        // px per snow-cap column

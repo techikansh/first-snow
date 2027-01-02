@@ -7,7 +7,7 @@ bottom, and each one has a little event of its own when you send. It fades out a
 (URL becomes `/c/…` or a message bubble appears) and comes back on a fresh new chat.
 
 There are twelve looks. Pick one in the toolbar popup:
-- **Village** (the default), described below.
+- **Village**, described below.
 - **Castle:** a castle on a crag above a lake, its 24 windows reflected in the water. Floating
   candles hang beside the composer and an owl carries a letter across now and then. No tree, fairy lights or
   sleigh.
@@ -23,7 +23,7 @@ There are twelve looks. Pick one in the toolbar popup:
   and stir the fire.
 
 Seven quiet looks fit any season. They have no snow, frost, fairy lights or tree, only a small scene at the bottom:
-- **Lanterns:** a pagoda and a bridge on still water, with a few paper lanterns drifting beside the composer. When you
+- **Lanterns** (the default): a pagoda and a bridge on still water, with a few paper lanterns drifting beside the composer. When you
   send, four more rise from the bridge.
 - **Wave:** one great wave, a small mountain and a boat. When you send, the foam turns into birds.
 - **Blossom:** a cherry tree and a stone lantern. When you send, a gust takes some petals along.
